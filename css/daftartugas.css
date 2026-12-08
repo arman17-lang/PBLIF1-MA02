@@ -509,3 +509,8 @@ dd {
     transition: background .15s;
   }
 }
+/* Link Keluar di Header */
+.user a {
+   color: var(--ink);
+    text-decoration: none;
+  }

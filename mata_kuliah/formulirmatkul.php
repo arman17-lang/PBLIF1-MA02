@@ -1,3 +1,6 @@
+<?php
+require_once __DIR__ . '/../config/helper.php';
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -89,6 +92,10 @@
   </template>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
   <script src="../js/formulirmatkul.js"></script>
+  <script src="../js/api.js"></script>
+
 </body>
 </html>

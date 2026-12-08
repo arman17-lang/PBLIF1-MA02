@@ -1,3 +1,6 @@
+<?php
+require_once __DIR__ . '/../config/helper.php';
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -24,10 +27,10 @@
       <p class="side-label">Ruang mahasiswa</p>
       <nav>
         <a class="nav-item" href="../index.php">Dasboard</a>
-        <a class="nav-item" href="../tugas/DaftarTugasDanPencarian2.php">Daftar Tugas</a>
-        <a class="nav-item" href="../mata_kuliah/MataKuliah1.php">Mata kuliah</a>
-        <a class="nav-item" href="JadwalBelajar8.php">Jadwal Belajar</a>
-        <a class="nav-item" href="../rekap/RekapTugas10.php">Rekap</a>
+        <a class="nav-item" href="../tugas/daftartugas.php">Daftar Tugas</a>
+        <a class="nav-item" href="../mata_kuliah/matakuliah.php">Mata kuliah</a>
+        <a class="nav-item active" href="jadwalbelajar.php" aria-current="page">Jadwal Belajar</a>
+        <a class="nav-item" href="../rekap/rekaptugas.php">Rekap</a>
       </nav>
       <div class="side-info">
         <p>Semester ganjil 2026/2027</p>
@@ -131,5 +134,6 @@
   </dialog>
 
   <script src="../js/jadwalbelajar.js"></script>
+  <script src="../js/api.js"></script>
 </body>
 </html>

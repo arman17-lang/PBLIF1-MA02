@@ -2,33 +2,24 @@ const STATUS = ["Belum Mulai", "Dikerjakan", "Selesai"];
 const DEFAULT_NOTICE =
   "Mata kuliah yang masih memiliki tugas atau jadwal belajar tidak dapat dihapus; pindahkan atau hapus data terkait terlebih dahulu.";
 
-let courses = [
-  { id: 1, kode: "IF201", nama: "Algoritma", sks: 3, semester: 3, jadwal: 1,
-    tugas: [
-      { judul: "Pseudocode pencarian", status: "Selesai" },
-      { judul: "Analisis kompleksitas", status: "Dikerjakan" },
-      { judul: "Latihan rekursi", status: "Belum Mulai" },
-    ] },
-  { id: 2, kode: "IF202", nama: "Basis Data", sks: 3, semester: 3, jadwal: 2,
-    tugas: [
-      { judul: "Perancangan ERD", status: "Selesai" },
-      { judul: "Latihan query SQL", status: "Dikerjakan" },
-      { judul: "Normalisasi tabel", status: "Belum Mulai" },
-    ] },
-  { id: 3, kode: "IF203", nama: "Statistika", sks: 2, semester: 3, jadwal: 1,
-    tugas: [
-      { judul: "Ringkasan distribusi data", status: "Dikerjakan" },
-      { judul: "Soal peluang", status: "Belum Mulai" },
-    ] },
-];
-let selectedId = 2;
-let nextId = 4;
+// Diisi dari database (api/matkul.php dan api/tugas.php)
+let courses = [];
+let selectedId = null;
 let editingId = null;
 let showTasks = false;
 
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const byId = (id) => courses.find((c) => c.id === id);
+
+async function loadData() {
+  const [mk, tg] = await Promise.all([api("matkul.php"), api("tugas.php")]);
+  courses = mk.map((m) => ({
+    id: m.id_mk, kode: m.kode_mk, nama: m.nama_mk, dosen: m.dosen, jadwal: m.jumlah_jadwal,
+    tugas: tg.filter((t) => t.id_mk === m.id_mk).map((t) => ({ id: t.id_tugas, judul: t.judul, status: t.status })),
+  }));
+  if (!byId(selectedId)) selectedId = courses[0]?.id ?? null;
+}
 
 function setNotice(text, warn = false) {
   const n = $("#notice");
@@ -45,7 +36,7 @@ function renderTable() {
       <tr data-id="${c.id}" class="${c.id === selectedId ? "selected" : ""}">
         <td class="kode">${esc(c.kode)}</td>
         <td>${esc(c.nama)}</td>
-        <td>${c.sks}</td>
+        <td>${esc(c.dosen)}</td>
         <td>${c.tugas.length}</td>
         <td>
           <button class="link" data-act="view">Lihat</button><span class="sep">·</span>
@@ -54,7 +45,7 @@ function renderTable() {
         </td>
       </tr>`).join("");
   }
-  $("#subtitle").textContent = `${courses.length} mata kuliah terdaftar pada semester ganjil 2026/2027.`;
+  $("#subtitle").textContent = `${courses.length} mata kuliah terdaftar · ${$("#subtitle").dataset.semester}.`;
 }
 
 function renderDetail() {
@@ -75,13 +66,12 @@ function renderDetail() {
     <div class="fields">
       <div><small>Kode mata kuliah</small><strong>${esc(c.kode)}</strong></div>
       <div><small>Nama mata kuliah</small><strong>${esc(c.nama)}</strong></div>
-      <div><small>SKS</small><strong>${c.sks}</strong></div>
-      <div><small>Semester</small><strong>${c.semester}</strong></div>
+      <div><small>Dosen</small><strong>${esc(c.dosen)}</strong></div>
     </div>
     <p class="info">Tugas terkait: ${names}</p>
     <p class="info muted">${summary}</p>
     ${showTasks && c.tugas.length ? `<ul class="task-list">${c.tugas.map((t) =>
-      `<li>${esc(t.judul)}<span class="tag">${t.status}</span></li>`).join("")}</ul>` : ""}
+      `<li><a href="../tugas/detailtugas.php?id=${t.id}">${esc(t.judul)}</a><span class="tag">${t.status}</span></li>`).join("")}</ul>` : ""}
     <div class="actions">
       <button class="btn btn-primary" data-act="edit">Edit mata kuliah</button>
       <button class="btn" data-act="delete">Hapus mata kuliah</button>
@@ -95,21 +85,25 @@ function selectCourse(id) {
   selectedId = id;
   showTasks = false;
   const c = byId(id);
-  setNotice(`Contoh keadaan Lihat: ${c.nama} dipilih dari tabel. ${DEFAULT_NOTICE}`);
+  setNotice(`${c.nama} dipilih. ${DEFAULT_NOTICE}`);
   render();
 }
 
-function deleteCourse(id) {
+async function deleteCourse(id) {
   const c = byId(id);
   if (c.tugas.length || c.jadwal) {
     setNotice(`${c.nama} tidak dapat dihapus karena masih memiliki ${c.tugas.length} tugas dan ${c.jadwal} jadwal belajar. Pindahkan atau hapus data terkait terlebih dahulu.`, true);
     return;
   }
   if (!confirm(`Hapus mata kuliah ${c.nama}?`)) return;
-  courses = courses.filter((x) => x.id !== id);
-  if (selectedId === id) selectedId = courses[0]?.id ?? null;
-  setNotice(`${c.nama} dihapus.`);
-  render();
+  try {
+    await api("matkul.php", { method: "DELETE", id });
+    await loadData();
+    setNotice(`${c.nama} dihapus.`);
+    render();
+  } catch (err) {
+    setNotice(err.message, true);
+  }
 }
 
 /* Dialog tambah / edit */
@@ -120,38 +114,41 @@ function openForm(id = null) {
   $("#dlg-title").textContent = c ? "Edit mata kuliah" : "Tambah mata kuliah";
   $("#f-kode").value = c ? c.kode : "";
   $("#f-nama").value = c ? c.nama : "";
-  $("#f-sks").value = c ? c.sks : 3;
-  $("#f-sem").value = c ? c.semester : 3;
+  $("#f-dosen").value = c && c.dosen !== "-" ? c.dosen : "";
   $("#form-error").hidden = true;
   dlg.showModal();
   $("#f-kode").focus();
 }
 
-$("#form").addEventListener("submit", (e) => {
-  
+$("#form").addEventListener("submit", async (e) => {
+  e.preventDefault();
   const kode = $("#f-kode").value.trim().toUpperCase();
+  const dosen = $("#f-dosen").value.trim();
   const nama = $("#f-nama").value.trim();
-  const sks = Number($("#f-sks").value);
-  const semester = Number($("#f-sem").value);
   const err = $("#form-error");
   let msg = "";
   if (!kode || !nama) msg = "Kode dan nama mata kuliah wajib diisi.";
-  else if (!Number.isInteger(sks) || sks < 1 || sks > 6) msg = "SKS harus berupa angka 1 sampai 6.";
-  else if (!Number.isInteger(semester) || semester < 1) msg = "Semester harus berupa angka minimal 1.";
   else if (courses.some((c) => c.kode === kode && c.id !== editingId)) msg = `Kode ${kode} sudah dipakai mata kuliah lain.`;
   if (msg) { err.textContent = msg; err.hidden = false; return; }
 
-  if (editingId) {
-    Object.assign(byId(editingId), { kode, nama, sks, semester });
-    setNotice(`${nama} berhasil diperbarui.`);
-  } else {
-    courses.push({ id: nextId, kode, nama, sks, semester, jadwal: 0, tugas: [] });
-    selectedId = nextId++;
-    setNotice(`${nama} berhasil ditambahkan.`);
+  const body = { kode_mk: kode, nama_mk: nama, dosen };
+  try {
+    if (editingId) {
+      await api("matkul.php", { method: "PUT", id: editingId, body });
+      setNotice(`${nama} berhasil diperbarui.`);
+    } else {
+      const saved = await api("matkul.php", { method: "POST", body });
+      selectedId = saved.id_mk;
+      setNotice(`${nama} berhasil ditambahkan.`);
+    }
+    showTasks = false;
+    dlg.close();
+    await loadData();
+    render();
+  } catch (ex) {
+    err.textContent = ex.message;
+    err.hidden = false;
   }
-  showTasks = false;
-  dlg.close();
-  render();
 });
 $("#btn-cancel").addEventListener("click", () => dlg.close());
 $("#btn-add").addEventListener("click", () => openForm());
@@ -175,13 +172,11 @@ $("#detail").addEventListener("click", (e) => {
   if (act === "tasks") { showTasks = !showTasks; renderDetail(); }
 });
 
-/* Menu samping selain Mata kuliah belum dibuat */
-document.querySelectorAll(".nav-item[data-page]").forEach((b) =>
-  b.addEventListener("click", () => setNotice(`Halaman ${b.dataset.page} belum dibuat pada wireframe ini.`)));
-
 /* Tanggal hari ini */
 const today = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 $("#today").textContent = today;
-$("#foot-date").textContent = "Data contoh · " + new Date().toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+$("#foot-date").textContent = "Data per " + new Date().toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 
-render();
+loadData()
+  .then(render)
+  .catch((err) => setNotice(err.message, true));

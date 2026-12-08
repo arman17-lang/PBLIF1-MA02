@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../config/auth.php';
+// require_once __DIR__ . '/../config/auth.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -48,10 +48,10 @@ function matkul_exists(int $userId, string $kode_matkul): bool
     return (bool) $stmt->fetchColumn();
 }
 
-$user = current_user();
-if ($user === null) {
-    fail('Silahkan login kembali', 401);
-}
-$USER_ID = $user['user_id'];
+// $user = current_user();
+// if ($user === null) {
+//     fail('Silahkan login kembali', 401);
+// }
+// $USER_ID = $user['user_id'];
 $METHOD = $_SERVER['REQUEST_METHOD'];
 $ID = isset($_GET['id']) ? (int) $_GET['id'] : null;

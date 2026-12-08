@@ -1,3 +1,6 @@
+<?php
+require_once __DIR__ . '/../config/helper.php';
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -146,5 +149,7 @@
   </div>
 
   <script src="../js/hapustugas.js"></script>
+  <script src="../js/api.js"></script>
+
 </body>
 </html>
