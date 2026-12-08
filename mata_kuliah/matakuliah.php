@@ -25,9 +25,9 @@ require_once __DIR__ . '/../config/helper.php';
     <aside class="sidebar">
       <p class="side-label">Ruang mahasiswa</p>
       <nav>
-         <a class="nav-item" href="../index.php">Dasboard</a>
+        <a class="nav-item" href="../index.php">Dasboard</a>
         <a class="nav-item" href="../tugas/daftartugas.php">Daftar Tugas</a>
-        <a class="nav-item active" href="mata_kuliah/matakuliah.php" aria-current="page">Mata kuliah</a>
+        <a class="nav-item active" href="matakuliah.php" aria-current="page">Mata kuliah</a>
         <a class="nav-item" href="../jadwal_belajar/jadwalbelajar.php">Jadwal Belajar</a>
         <a class="nav-item" href="../rekap/rekaptugas.php">Rekap</a>
       </nav>

@@ -30,7 +30,7 @@ require_once __DIR__ . '/../config/helper.php';
         <a class="nav-item" href="../tugas/daftartugas.php">Daftar Tugas</a>
         <a class="nav-item" href="../mata_kuliah/matakuliah.php">Mata kuliah</a>
         <a class="nav-item" href="../jadwal_belajar/jadwalbelajar.php">Jadwal Belajar</a>
-        <a class="nav-item active" href="rekap/rekaptugas.php" aria-current="page">Rekap</a>
+        <a class="nav-item active" href="rekaptugas.php" aria-current="page">Rekap</a>
       </nav>
       <div class="side-info">
         <p>Semester ganjil 2026/2027</p>
