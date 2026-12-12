@@ -13,7 +13,7 @@ require_once __DIR__ . '/../config/helper.php';
   <header class="topbar">
     <div>
       <h1 class="app-title">Aplikasi daftar tugas dan belajar mahasiswa</h1>
-      <p class="app-sub">Wireframe desktop / fidelitas rendah</p>
+      <p class="app-sub">Ruang mahasiswa</p>
     </div>
     <div class="user">
       <strong>Peter Parker</strong>
@@ -25,14 +25,14 @@ require_once __DIR__ . '/../config/helper.php';
     <aside class="sidebar">
       <p class="side-label">Ruang mahasiswa</p>
       <nav>
-        <a class="nav-item" href="../index.php">Dasboard</a>
+        <a class="nav-item" href="../index.php">Dashboard</a>
         <a class="nav-item" href="../tugas/daftartugas.php">Daftar Tugas</a>
         <a class="nav-item active" href="matakuliah.php" aria-current="page">Mata kuliah</a>
         <a class="nav-item" href="../jadwal_belajar/jadwalbelajar.php">Jadwal Belajar</a>
         <a class="nav-item" href="../rekap/rekaptugas.php">Rekap</a>
       </nav>
       <div class="side-foot">
-        <p><?php echo semester_akademik(); ?></p>
+        <p><?= e(semester_akademik()) ?></p>
         <p id="today"></p>
       </div>
     </aside>
@@ -41,7 +41,7 @@ require_once __DIR__ . '/../config/helper.php';
       <div class="page-head">
         <div>
           <h2>Mata kuliah</h2>
-          <p id="subtitle" class="muted"></p>
+          <p id="subtitle" class="muted" data-semester="<?= e(semester_akademik()) ?>"></p>
         </div>
         <button id="btn-add" class="btn btn-primary">+ Tambah mata kuliah</button>
       </div>
@@ -50,7 +50,7 @@ require_once __DIR__ . '/../config/helper.php';
         <table>
           <thead>
             <tr>
-              <th>Kode</th><th>Nama mata kuliah</th><th>SKS</th><th>Jumlah tugas</th><th>Aksi</th>
+              <th>Kode</th><th>Nama mata kuliah</th><th>Dosen</th><th>Jumlah tugas</th><th>Aksi</th>
             </tr>
           </thead>
           <tbody id="tbody"></tbody>
@@ -64,14 +64,14 @@ require_once __DIR__ . '/../config/helper.php';
       </p>
 
       <footer class="foot">
-        <span>FR-01 · Data contoh disimpan di browser selama halaman terbuka</span>
+        <span>FR-01</span>
         <span id="foot-date"></span>
       </footer>
     </main>
   </div>
 
   <dialog id="dlg">
-    <form id="form" method="dialog" novalidate>
+    <form id="form" novalidate>
       <h3 id="dlg-title">Tambah mata kuliah</h3>
       <label>Kode mata kuliah
         <input id="f-kode" maxlength="10" placeholder="IF204" required>
@@ -79,14 +79,9 @@ require_once __DIR__ . '/../config/helper.php';
       <label>Nama mata kuliah
         <input id="f-nama" maxlength="100" placeholder="Sistem Operasi" required>
       </label>
-      <div class="row">
-        <label>SKS
-          <input id="f-sks" type="number" min="1" max="6" value="3" required>
-        </label>
-        <label>Semester
-          <input id="f-sem" type="number" min="1" max="14" value="3" required>
-        </label>
-      </div>
+      <label>Nama dosen
+        <input id="f-dosen" maxlength="100" placeholder="Opsional">
+      </label>
       <p id="form-error" class="error" hidden></p>
       <div class="actions">
         <button type="button" id="btn-cancel" class="btn">Batal</button>
@@ -95,7 +90,7 @@ require_once __DIR__ . '/../config/helper.php';
     </form>
   </dialog>
 
-  <script src="../js/matakuliah.js"></script>
   <script src="../js/api.js"></script>
+  <script src="../js/matakuliah.js"></script>
 </body>
 </html>

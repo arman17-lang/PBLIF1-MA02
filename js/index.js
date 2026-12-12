@@ -1,5 +1,5 @@
-// Tanggal acuan sesuai wireframe (data contoh). Ganti ke new Date() untuk tanggal asli.
-const TODAY = new Date(2026, 9, 21);
+// Data diambil dari database lewat api/*.php
+const TODAY = new Date(); TODAY.setHours(0, 0, 0, 0);
 const WINDOW_DAYS = 3;
 const DAY_MS = 86400000;
 
@@ -7,21 +7,13 @@ const MONTHS_FULL = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Ju
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 const DAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
-const COURSES = ["Algoritma", "Basis Data", "Statistika"];
-
-const tasks = [
-  { title: "Perancangan ERD",        course: "Basis Data", due: new Date(2026, 9, 22),  status: "Dikerjakan" },
-  { title: "Implementasi sorting",   course: "Algoritma",  due: new Date(2026, 9, 23),  status: "Belum Mulai" },
-  { title: "Laporan uji hipotesis",  course: "Statistika", due: new Date(2026, 9, 24),  status: "Dikerjakan" },
-  { title: "Analisis kompleksitas",  course: "Algoritma",  due: new Date(2026, 9, 28),  status: "Belum Mulai" },
-  { title: "Normalisasi tabel",      course: "Basis Data", due: new Date(2026, 9, 30),  status: "Dikerjakan" },
-  { title: "Latihan distribusi",     course: "Statistika", due: new Date(2026, 10, 2),  status: "Belum Mulai" },
-  { title: "Kuis rekursi",           course: "Algoritma",  due: new Date(2026, 9, 15),  status: "Selesai" },
-  { title: "Kuis SQL dasar",         course: "Basis Data", due: new Date(2026, 9, 14),  status: "Selesai" },
-];
+let courses = []; // [{ id, name }]
+let tasks = [];   // [{ id, title, course, due: Date, status }]
+let schedule = []; // jadwal hari ini
 
 const $ = (id) => document.getElementById(id);
 
+const parseDate = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const fmtLong = (d) => `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS_FULL[d.getMonth()]} ${d.getFullYear()}`;
 const fmtShort = (d) => `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
 const daysLeft = (d) => Math.round((d - TODAY) / DAY_MS);
@@ -32,13 +24,23 @@ function badgeClass(status) {
   return "badge";
 }
 
+async function loadData() {
+  const [mk, tg, jd] = await Promise.all([api("matkul.php"), api("tugas.php"), api("jadwal.php")]);
+  courses = mk.map((m) => ({ id: m.id_mk, name: m.nama_mk }));
+  tasks = tg.map((t) => ({ id: t.id_tugas, title: t.judul, course: t.nama_mk, due: parseDate(t.deadline), status: t.status }));
+  schedule = jd.filter((j) => j.tanggal === todayISO());
+}
+
 function renderHeader() {
+  const start = new Date(TODAY.getTime() + DAY_MS);
   const limit = new Date(TODAY.getTime() + WINDOW_DAYS * DAY_MS);
-  $("today-side").textContent = fmtLong(TODAY).replace(/^(\w+), (\d+) (\w+)/, "$1, $2 $3");
-  $("today-foot").textContent = fmtShort(TODAY).replace(/^(\d+) (\w+)/, "$1 $2");
+  $("today-side").textContent = fmtLong(TODAY);
+  $("today-foot").textContent = fmtShort(TODAY);
   $("limit-date").textContent = `${limit.getDate()} ${MONTHS_FULL[limit.getMonth()]} ${limit.getFullYear()}`;
-  $("deadline-range").textContent =
-    `${TODAY.getDate() + 1}–${limit.getDate()} ${MONTHS_FULL[limit.getMonth()]} ${limit.getFullYear()} · Tugas yang belum selesai · Terdekat lebih dahulu`;
+  const range = start.getMonth() === limit.getMonth()
+    ? `${start.getDate()}–${limit.getDate()} ${MONTHS_FULL[limit.getMonth()]} ${limit.getFullYear()}`
+    : `${fmtShort(start)} – ${fmtShort(limit)}`;
+  $("deadline-range").textContent = `${range} · Tugas yang belum selesai · Terdekat lebih dahulu`;
 }
 
 function renderStats() {
@@ -62,11 +64,12 @@ function upcoming() {
 function renderDeadlines() {
   const list = upcoming();
   const body = $("deadline-body");
+  const nama = $("greeting").dataset.nama;
   body.innerHTML = "";
 
   $("greeting").textContent = list.length
-    ? `Halo, Nadia. Ada ${list.length} tugas dengan deadline dalam ${WINDOW_DAYS} hari ke depan.`
-    : `Halo, Nadia. Tidak ada tugas dengan deadline dalam ${WINDOW_DAYS} hari ke depan.`;
+    ? `Halo, ${nama}. Ada ${list.length} tugas dengan deadline dalam ${WINDOW_DAYS} hari ke depan.`
+    : `Halo, ${nama}. Tidak ada tugas dengan deadline dalam ${WINDOW_DAYS} hari ke depan.`;
 
   if (!list.length) {
     body.innerHTML = '<tr><td colspan="6" class="empty">Belum ada tugas yang mendekati deadline.</td></tr>';
@@ -90,11 +93,11 @@ function renderDeadlines() {
     tr.appendChild(tdStatus);
 
     const tdAction = document.createElement("td");
-    const btn = document.createElement("button");
-    btn.className = "link-btn";
-    btn.textContent = "Lihat →";
-    btn.addEventListener("click", () => toast(`Detail tugas: ${t.title}`));
-    tdAction.appendChild(btn);
+    const link = document.createElement("a");
+    link.className = "link-btn";
+    link.href = `tugas/detailtugas.php?id=${t.id}`;
+    link.textContent = "Lihat →";
+    tdAction.appendChild(link);
     tr.appendChild(tdAction);
 
     body.appendChild(tr);
@@ -104,7 +107,11 @@ function renderDeadlines() {
 function renderCourses() {
   const ul = $("course-list");
   ul.innerHTML = "";
-  COURSES.forEach((name) => {
+  if (!courses.length) {
+    ul.innerHTML = '<li><span>Belum ada mata kuliah.</span></li>';
+    return;
+  }
+  courses.forEach(({ name }) => {
     const items = tasks.filter((t) => t.course === name);
     const done = items.filter((t) => t.status === "Selesai").length;
     const li = document.createElement("li");
@@ -115,7 +122,23 @@ function renderCourses() {
 }
 
 function renderSchedule() {
-  $("slot-time").textContent = `19.00–20.30 · ${fmtLong(TODAY).replace(/^(\w+), (\d+) (\w+) (\d+)/, (m, d, n, mo, y) => `${d}, ${n} ${mo.slice(0, 3)} ${y}`)}`;
+  const box = $("today-schedule");
+  box.innerHTML = "";
+  if (!schedule.length) {
+    box.innerHTML = '<p class="muted small">Tidak ada jadwal belajar hari ini.</p>';
+    return;
+  }
+  schedule.forEach((s) => {
+    const time = document.createElement("p");
+    time.className = "slot";
+    time.textContent = `${s.jam_mulai.replace(":", ".")}–${s.jam_selesai.replace(":", ".")} · ${DAYS[TODAY.getDay()]}, ${fmtShort(TODAY)}`;
+    const topic = document.createElement("p");
+    topic.textContent = s.topik;
+    const meta = document.createElement("p");
+    meta.className = "muted small";
+    meta.textContent = s.nama_mk;
+    box.append(time, topic, meta);
+  });
 }
 
 function renderAll() {
@@ -146,33 +169,38 @@ const dlg = $("dlg");
 const form = $("form-add");
 
 $("btn-add").addEventListener("click", () => {
+  if (!courses.length) { toast("Tambahkan mata kuliah terlebih dahulu."); return; }
   form.reset();
+  form.elements.course.innerHTML = courses.map((c) => `<option value="${c.id}"></option>`).join("");
+  [...form.elements.course.options].forEach((o, i) => { o.textContent = courses[i].name; });
+  $("form-error").hidden = true;
   dlg.showModal();
 });
 $("btn-cancel").addEventListener("click", () => dlg.close());
 
-form.addEventListener("submit", () => {
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
   const data = new FormData(form);
-  const [y, m, d] = data.get("due").split("-").map(Number);
-  tasks.push({
-    title: data.get("title").trim(),
-    course: data.get("course"),
-    due: new Date(y, m - 1, d),
-    status: data.get("status"),
-  });
-  renderAll();
-  toast("Tugas ditambahkan");
+  try {
+    await api("tugas.php", {
+      method: "POST",
+      body: {
+        judul: data.get("title"),
+        id_mk: Number(data.get("course")),
+        deadline: data.get("due"),
+        status: data.get("status"),
+      },
+    });
+    dlg.close();
+    await loadData();
+    renderAll();
+    toast("Tugas ditambahkan");
+  } catch (err) {
+    $("form-error").textContent = err.message;
+    $("form-error").hidden = false;
+  }
 });
 
-// Tombol navigasi (placeholder)
-document.querySelectorAll("[data-go]").forEach((b) =>
-  b.addEventListener("click", () => toast(`Halaman "${b.dataset.go}" belum tersedia`))
-);
-document.querySelectorAll(".nav-item").forEach((a) =>
-  a.addEventListener("click", (e) => {
-    
-    if (!a.classList.contains("active")) toast(`Halaman "${a.textContent}" belum tersedia`);
-  })
-);
-
-renderAll();
+loadData()
+  .then(renderAll)
+  .catch((err) => toast(err.message));

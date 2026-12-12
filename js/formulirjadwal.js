@@ -1,11 +1,10 @@
-// "Hari ini" dikunci sesuai data contoh wireframe (21 Oktober 2026).
-const TODAY = new Date(2026, 9, 21);
+// formulirjadwal.php -> tambah; formulirjadwal.php?id=1 -> edit. Data dari api/*.php
+const TODAY = new Date();
+const JADWAL_ID = Number(new URLSearchParams(location.search).get("id")) || null;
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
-const COURSES = ["Algoritma", "Basis Data", "Statistika"];
 
 const pad = (n) => String(n).padStart(2, "0");
-const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const parseDate = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const toMin = (t) => { const [h, m] = t.split(".").map(Number); return h * 60 + m; };
 
@@ -23,35 +22,34 @@ function toast(msg) {
   toast.timer = setTimeout(() => t.classList.remove("show"), 2400);
 }
 
+// items: [{ value, text }]
 function fillSelect(sel, items, placeholder) {
   sel.innerHTML = "";
   sel.append(new Option(placeholder, ""));
-  items.forEach((v) => sel.append(new Option(v, v)));
+  items.forEach((it) => sel.append(new Option(it.text, it.value)));
 }
 
-// Membuat satu formulir dari template untuk mode "tambah" atau "edit"
-function buildForm(mode, initial) {
+// Membuat formulir dari template untuk mode "tambah" atau "edit"
+function buildForm(courses, initial) {
   const form = $("tpl-form").content.firstElementChild.cloneNode(true);
   const q = (s) => form.querySelector(s);
   const f = form.elements;
-  const isEdit = mode === "edit";
+  const isEdit = !!initial;
 
   q(".f-title").textContent = isEdit ? "Edit jadwal belajar" : "Tambah jadwal belajar";
-  q(".f-sub").textContent = isEdit
-    ? `Data saat ini · ${initial.topic}`
-    : "Sesi belajar baru · Isian awal kosong";
+  q(".f-sub").textContent = isEdit ? `Data saat ini · ${initial.topic}` : "Sesi belajar baru · Isian awal kosong";
   q(".f-submit").textContent = isEdit ? "Simpan perubahan" : "Simpan jadwal";
 
-  fillSelect(f.start, TIMES, "Pilih waktu");
-  fillSelect(f.end, TIMES, "Pilih waktu");
-  fillSelect(f.course, COURSES, "Pilih mata kuliah");
+  // Waktu dari database yang tidak tepat kelipatan 30 menit tetap bisa dipilih
+  const times = [...TIMES];
+  if (isEdit) [initial.start, initial.end].forEach((t) => { if (!times.includes(t)) times.push(t); });
+  times.sort();
+  const timeItems = times.map((t) => ({ value: t, text: t }));
+  fillSelect(f.start, timeItems, "Pilih waktu");
+  fillSelect(f.end, timeItems, "Pilih waktu");
+  fillSelect(f.course, courses.map((c) => ({ value: c.id, text: c.name })), "Pilih mata kuliah");
 
-  const setValues = (v) => {
-    f.date.value = v.date; f.start.value = v.start; f.end.value = v.end;
-    f.topic.value = v.topic; f.course.value = v.course;
-    clearErrors(); refresh();
-  };
-  const blank = { date: toISO(TODAY), start: "", end: "", topic: "", course: "" };
+  const blank = { date: todayISO(), start: "", end: "", topic: "", course: "" };
   const base = isEdit ? initial : blank;
 
   function clearErrors() {
@@ -75,6 +73,12 @@ function buildForm(mode, initial) {
       : "Durasi dihitung dari waktu mulai dan selesai.";
   }
 
+  function setValues(v) {
+    f.date.value = v.date; f.start.value = v.start; f.end.value = v.end;
+    f.topic.value = v.topic; f.course.value = v.course;
+    clearErrors(); refresh();
+  }
+
   function validate() {
     clearErrors();
     let ok = true;
@@ -90,45 +94,52 @@ function buildForm(mode, initial) {
     return ok;
   }
 
-  form.addEventListener("input", () => { refresh(); });
-  form.addEventListener("change", () => { refresh(); });
+  form.addEventListener("input", refresh);
+  form.addEventListener("change", refresh);
 
-  form.addEventListener("submit", (e) => {
-    
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
     if (!validate()) {
       const first = form.querySelector(".invalid");
       if (first) first.focus();
       return;
     }
-    const data = Object.fromEntries(new FormData(form));
-    console.log(isEdit ? "Perubahan disimpan:" : "Jadwal baru disimpan:", data);
-    toast(isEdit ? "Perubahan disimpan" : "Jadwal disimpan");
-    if (!isEdit) setValues(blank);
-    // Di aplikasi sungguhan: kirim ke API lalu arahkan ke jadwal belajar.
+    const body = {
+      tanggal: f.date.value, jam_mulai: f.start.value, jam_selesai: f.end.value,
+      topik: f.topic.value.trim(), id_mk: Number(f.course.value),
+    };
+    try {
+      if (isEdit) await api("jadwal.php", { method: "PUT", id: JADWAL_ID, body });
+      else await api("jadwal.php", { method: "POST", body });
+      location.href = "jadwalbelajar.php";
+    } catch (err) {
+      const box = q(".f-server");
+      box.textContent = err.message;
+      box.hidden = false;
+    }
   });
 
-  // Batal: kembali ke keadaan awal tanpa menyimpan
-  q(".f-cancel").addEventListener("click", () => {
-    setValues(base);
-    toast("Dibatalkan, tidak ada yang disimpan");
-    // location.href = "jadwal-belajar.html";
-  });
+  // Batal: kembali ke jadwal belajar tanpa menyimpan
+  q(".f-cancel").addEventListener("click", () => { location.href = "jadwalbelajar.php"; });
 
   setValues(base);
   return form;
 }
 
-const forms = $("forms");
-forms.append(
-  buildForm("add"),
-  buildForm("edit", {
-    date: "2026-10-21", start: "19.00", end: "20.30",
-    topic: "Review ERD dan relasi tabel", course: "Basis Data"
-  })
-);
+async function init() {
+  const reqs = [api("matkul.php")];
+  if (JADWAL_ID) reqs.push(api("jadwal.php", { id: JADWAL_ID }));
+  const [mk, jd] = await Promise.all(reqs);
+  const courses = mk.map((m) => ({ id: String(m.id_mk), name: m.nama_mk }));
+  const initial = jd ? {
+    date: jd.tanggal, start: jd.jam_mulai.replace(":", "."), end: jd.jam_selesai.replace(":", "."),
+    topic: jd.topik, course: String(jd.id_mk),
+  } : null;
+  $("forms").append(buildForm(courses, initial));
+  if (!courses.length) toast("Belum ada mata kuliah. Tambahkan dahulu di menu Mata kuliah.");
+}
 
 $("today-label").textContent =
   `${HARI[TODAY.getDay()]}, ${TODAY.getDate()} ${BULAN[TODAY.getMonth()]} ${TODAY.getFullYear()}`;
-document.querySelectorAll(".sidebar nav a[href='#']").forEach((a) =>
-  a.addEventListener("click", (e))
-);
+
+init().catch((err) => toast(err.message));

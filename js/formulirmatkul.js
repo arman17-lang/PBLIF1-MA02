@@ -1,16 +1,8 @@
-const TODAY = new Date(2026, 9, 21); // data contoh: 21 Oktober 2026
+// formulirmatkul.php -> tambah; formulirmatkul.php?id=1 -> edit. Data dari api/matkul.php
+const TODAY = new Date();
+const MATKUL_ID = Number(new URLSearchParams(location.search).get("id")) || null;
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
-
-// Daftar mata kuliah yang sudah ada (dipakai untuk cek kode unik)
-const courses = [
-  { code: "IF201", name: "Algoritma", sks: "3", semester: "3" },
-  { code: "IF202", name: "Basis Data", sks: "3", semester: "3" },
-  { code: "IF203", name: "Statistika", sks: "2", semester: "3" }
-];
-
-const SKS = [1, 2, 3, 4, 5, 6];
-const SEMESTER = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const $ = (id) => document.getElementById(id);
 
@@ -22,31 +14,19 @@ function toast(msg) {
   toast.timer = setTimeout(() => t.classList.remove("show"), 2400);
 }
 
-function fillSelect(sel, items, placeholder) {
-  sel.innerHTML = "";
-  sel.append(new Option(placeholder, ""));
-  items.forEach((v) => sel.append(new Option(v, v)));
-}
-
-function buildForm(mode, original) {
+// courses: semua mata kuliah (untuk cek kode unik); original: data yang diedit atau null
+function buildForm(courses, original) {
   const form = $("tpl-form").content.firstElementChild.cloneNode(true);
   const q = (s) => form.querySelector(s);
   const f = form.elements;
-  const isEdit = mode === "edit";
-  // Mata kuliah yang sedang diedit (referensi ke data di array `courses`)
-  const target = isEdit ? courses.find((c) => c.code === original.code) : null;
+  const isEdit = !!original;
 
   q(".f-title").textContent = isEdit ? "Edit mata kuliah" : "Tambah mata kuliah";
   q(".f-sub").textContent = isEdit ? `Data saat ini · ${original.name}` : "Mata kuliah baru · Isian awal kosong";
   q(".f-submit").textContent = isEdit ? "Simpan perubahan" : "Simpan mata kuliah";
   q(".f-note").textContent = isEdit
-    ? "Perubahan nama diterapkan pada tugas dan jadwal terkait."
+    ? "Perubahan kode dan nama diterapkan pada tugas dan jadwal terkait."
     : "Setelah disimpan, mata kuliah tersedia pada formulir tugas dan jadwal belajar.";
-
-  fillSelect(f.sks, SKS, "Pilih SKS");
-  fillSelect(f.semester, SEMESTER, "Pilih semester");
-
-  const blank = { code: "", name: "", sks: "", semester: "3" };
 
   function clearErrors() {
     form.querySelectorAll(".err").forEach((e) => { e.hidden = true; e.textContent = ""; });
@@ -57,11 +37,6 @@ function buildForm(mode, original) {
     e.textContent = msg; e.hidden = false;
     f[name].classList.add("invalid");
   }
-  function setValues(v) {
-    f.code.value = v.code; f.name.value = v.name;
-    f.sks.value = v.sks; f.semester.value = v.semester;
-    clearErrors();
-  }
 
   function validate() {
     clearErrors();
@@ -70,12 +45,10 @@ function buildForm(mode, original) {
 
     if (!code) { showError("code", "Isi kode mata kuliah."); ok = false; }
     else {
-      const dup = courses.find((c) => c.code.toUpperCase() === code && c !== target);
+      const dup = courses.find((c) => c.code.toUpperCase() === code && (!isEdit || c.id !== original.id));
       if (dup) { showError("code", `Kode ${code} sudah digunakan oleh ${dup.name}.`); ok = false; }
     }
     if (!f.name.value.trim()) { showError("name", "Isi nama mata kuliah."); ok = false; }
-    if (!f.sks.value) { showError("sks", "Pilih SKS."); ok = false; }
-    if (!f.semester.value) { showError("semester", "Pilih semester."); ok = false; }
     return ok;
   }
 
@@ -85,48 +58,47 @@ function buildForm(mode, original) {
     if (err) { err.hidden = true; e.target.classList.remove("invalid"); }
   });
 
-  form.addEventListener("submit", (e) => {
-    
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
     if (!validate()) { const first = form.querySelector(".invalid"); if (first) first.focus(); return; }
 
-    const data = {
-      code: f.code.value.trim().toUpperCase(),
-      name: f.name.value.trim(),
-      sks: f.sks.value,
-      semester: f.semester.value
+    const body = {
+      kode_mk: f.code.value.trim().toUpperCase(),
+      nama_mk: f.name.value.trim(),
+      dosen: f.dosen.value.trim(),
     };
-    if (isEdit) {
-      Object.assign(target, data);
-      f.code.value = data.code;
-      q(".f-sub").textContent = `Data saat ini · ${data.name}`;
-      toast("Perubahan disimpan");
-    } else {
-      courses.push(data);
-      setValues(blank);
-      toast("Mata kuliah disimpan");
+    try {
+      if (isEdit) await api("matkul.php", { method: "PUT", id: MATKUL_ID, body });
+      else await api("matkul.php", { method: "POST", body });
+      location.href = "matakuliah.php";
+    } catch (err) {
+      const box = q(".f-server");
+      box.textContent = err.message;
+      box.hidden = false;
     }
-    console.log(isEdit ? "Perubahan disimpan:" : "Mata kuliah baru:", data);
-    // Di aplikasi sungguhan: kirim ke API lalu arahkan ke daftar mata kuliah.
   });
 
-  // Batal: kembali ke isian awal tanpa menyimpan
-  q(".f-cancel").addEventListener("click", () => {
-    setValues(isEdit ? target : blank);
-    toast("Dibatalkan, tidak ada yang disimpan");
-    // location.href = "daftar-mata-kuliah.html";
-  });
+  // Batal: kembali ke daftar mata kuliah tanpa menyimpan
+  q(".f-cancel").addEventListener("click", () => { location.href = "matakuliah.php"; });
 
-  setValues(isEdit ? original : blank);
+  const v = original || { code: "", name: "", dosen: "" };
+  f.code.value = v.code; f.name.value = v.name; f.dosen.value = v.dosen;
   return form;
 }
 
-$("forms").append(
-  buildForm("add"),
-  buildForm("edit", courses[1]) // IF202 · Basis Data
-);
+async function init() {
+  const rows = await api("matkul.php");
+  const courses = rows.map((m) => ({ id: m.id_mk, code: m.kode_mk, name: m.nama_mk }));
+  let original = null;
+  if (MATKUL_ID) {
+    const m = rows.find((r) => r.id_mk === MATKUL_ID);
+    if (!m) throw new Error("Mata kuliah tidak ditemukan.");
+    original = { id: m.id_mk, code: m.kode_mk, name: m.nama_mk, dosen: m.dosen === "-" ? "" : m.dosen };
+  }
+  $("forms").append(buildForm(courses, original));
+}
 
 $("today-label").textContent =
   `${HARI[TODAY.getDay()]}, ${TODAY.getDate()} ${BULAN[TODAY.getMonth()]} ${TODAY.getFullYear()}`;
-document.querySelectorAll(".sidebar nav a[href='#']").forEach((a) =>
-  a.addEventListener("click", (e))
-);
+
+init().catch((err) => toast(err.message));

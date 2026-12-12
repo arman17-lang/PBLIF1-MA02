@@ -2,21 +2,20 @@
   "use strict";
 
   var STATUS = ["Belum Mulai", "Dikerjakan", "Selesai"];
-  var MATKUL = ["Algoritma", "Basis Data", "Statistika"];
-
-  // Data contoh: 8 tugas (satu baris = satu tugas)
-  var tugas = [
-    { matkul: "Algoritma",  status: "Belum Mulai" },
-    { matkul: "Algoritma",  status: "Dikerjakan" },
-    { matkul: "Algoritma",  status: "Selesai" },
-    { matkul: "Basis Data", status: "Belum Mulai" },
-    { matkul: "Basis Data", status: "Dikerjakan" }, // Perancangan ERD
-    { matkul: "Basis Data", status: "Selesai" },
-    { matkul: "Statistika", status: "Belum Mulai" },
-    { matkul: "Statistika", status: "Dikerjakan" }
-  ];
+  var MATKUL = [];
+  var tugas = [];
 
   function $(id) { return document.getElementById(id); }
+
+  Promise.all([api("matkul.php"), api("tugas.php")])
+    .then(function (res) {
+      MATKUL = res[0].map(function (m) { return m.nama_mk; });
+      tugas = res[1].map(function (t) { return { matkul: t.nama_mk, status: t.status }; });
+      render();
+    })
+    .catch(function (err) { $("ringkasan").textContent = err.message; });
+
+  function render() {
   function el(tag, text, cls) {
     var e = document.createElement(tag);
     if (text !== undefined) e.textContent = text;
@@ -40,7 +39,7 @@
 
   /* Ringkasan */
   $("ringkasan").textContent = "Ringkasan seluruh " + total + " tugas pada " + MATKUL.length +
-    " mata kuliah · Semester ganjil 2026/2027.";
+    " mata kuliah · " + $("ringkasan").dataset.semester + ".";
 
   /* Kartu */
   var stats = $("stats");
@@ -65,7 +64,7 @@
     tr.appendChild(el("td", String(hitung(m)), "num"));
     var aksi = el("td");
     var a = el("a", "Lihat tugas →");
-    a.href = "../tugas/DaftarTugasDanPencarian2.php?matkul=" + encodeURIComponent(m);
+    a.href = "../tugas/daftartugas.php?matkul=" + encodeURIComponent(m);
     aksi.appendChild(a);
     tr.appendChild(aksi);
     tbody.appendChild(tr);
@@ -99,4 +98,5 @@
   $("progres").setAttribute("aria-valuenow", Math.round(total ? (selesai / total) * 100 : 0));
   $("progres-ket").textContent = persen(selesai, total) + "% selesai · " + (total - selesai) +
     " tugas masih perlu dituntaskan.";
+  }
 })();

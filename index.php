@@ -13,7 +13,7 @@ require_once __DIR__ . '/config/helper.php';
   <header class="topbar">
     <div>
       <h1 class="app-title">Aplikasi daftar tugas dan belajar mahasiswa</h1>
-      <p class="app-sub">Wireframe desktop</p>
+      <p class="app-sub">Ruang mahasiswa</p>
     </div>
     <div class="user">
       <strong>Peter Parker</strong>
@@ -25,14 +25,14 @@ require_once __DIR__ . '/config/helper.php';
     <aside class="sidebar">
       <p class="side-label">Ruang mahasiswa</p>
       <nav aria-label="Menu utama">
-        <a class="nav-item active" href="index.php" aria-current="page">Dasboard</a>
+        <a class="nav-item active" href="index.php" aria-current="page">Dashboard</a>
         <a class="nav-item" href="tugas/daftartugas.php">Daftar Tugas</a>
         <a class="nav-item" href="mata_kuliah/matakuliah.php">Mata kuliah</a>
         <a class="nav-item" href="jadwal_belajar/jadwalbelajar.php">Jadwal Belajar</a>
         <a class="nav-item" href="rekap/rekaptugas.php">Rekap</a>
       </nav>
       <div class="side-foot">
-        <p><?= semester_akademik() ?></p>
+        <p><?= e(semester_akademik()) ?></p>
         <p id="today-side"></p>
       </div>
     </aside>
@@ -41,7 +41,7 @@ require_once __DIR__ . '/config/helper.php';
       <div class="page-head">
         <div>
           <h2>Dashboard</h2>
-          <p id="greeting" class="muted"></p>
+          <p id="greeting" class="muted" data-nama="Peter"></p>
         </div>
         <button class="btn btn-primary" id="btn-add">+ Tambah tugas</button>
       </div>
@@ -72,7 +72,7 @@ require_once __DIR__ . '/config/helper.php';
       <section class="deadline">
         <div class="section-head">
           <h3>Mendekati deadline</h3>
-          <a class="btn btn-outline" href="tugas/DaftarTugasDanPencarian2.php" data-go="Daftar tugas">Lihat semua tugas →</a>
+          <a class="btn btn-outline" href="tugas/daftartugas.php">Lihat semua tugas →</a>
         </div>
         <p class="muted small" id="deadline-range"></p>
         <div class="table-wrap">
@@ -95,10 +95,8 @@ require_once __DIR__ . '/config/helper.php';
       <section class="bottom">
         <div class="card panel">
           <h3>Jadwal belajar hari ini</h3>
-          <p class="slot" id="slot-time"></p>
-          <p>Review ERD dan relasi tabel</p>
-          <p class="muted small">Basis Data · Persiapan Perancangan ERD</p>
-          <a class="btn btn-outline" href="jadwal_belajar/JadwalBelajar8.php" data-go="Jadwal belajar">Lihat jadwal belajar →</a>
+          <div id="today-schedule"></div>
+          <a class="btn btn-outline" href="jadwal_belajar/jadwalbelajar.php">Lihat jadwal belajar →</a>
         </div>
         <div class="card panel">
           <h3>Tugas per mata kuliah</h3>
@@ -111,23 +109,19 @@ require_once __DIR__ . '/config/helper.php';
 
       <footer class="foot">
         <span>FR-06 · FR-07</span>
-        <span>Data contoh · <span id="today-foot"></span></span>
+        <span>Data per <span id="today-foot"></span></span>
       </footer>
     </main>
   </div>
 
   <dialog id="dlg">
-    <form method="dialog" id="form-add">
+    <form id="form-add" novalidate>
       <h3>Tambah tugas</h3>
       <label>Judul tugas
-        <input name="title" required maxlength="60">
+        <input name="title" required maxlength="150">
       </label>
       <label>Mata kuliah
-        <select name="course" required>
-          <option>Algoritma</option>
-          <option>Basis Data</option>
-          <option>Statistika</option>
-        </select>
+        <select name="course" required></select>
       </label>
       <label>Deadline
         <input type="date" name="due" required>
@@ -139,6 +133,7 @@ require_once __DIR__ . '/config/helper.php';
           <option>Selesai</option>
         </select>
       </label>
+      <p id="form-error" class="muted small" style="color:#b3261e" hidden></p>
       <div class="dlg-actions">
         <button type="button" class="btn btn-outline" id="btn-cancel">Batal</button>
         <button type="submit" class="btn btn-primary">Simpan tugas</button>
@@ -146,7 +141,7 @@ require_once __DIR__ . '/config/helper.php';
     </form>
   </dialog>
 
-  <script src="js/index.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/index.js"></script>
 </body>
 </html>

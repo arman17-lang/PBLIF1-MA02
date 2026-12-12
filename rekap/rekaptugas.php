@@ -14,7 +14,7 @@ require_once __DIR__ . '/../config/helper.php';
   <header class="topbar">
     <div>
       <h1 class="app-title">Aplikasi daftar tugas dan belajar mahasiswa</h1>
-      <p class="app-sub">Wireframe desktop / fidelitas rendah</p>
+      <p class="app-sub">Ruang mahasiswa</p>
     </div>
     <div class="user">
       <strong>Peter Parker</strong>
@@ -26,21 +26,21 @@ require_once __DIR__ . '/../config/helper.php';
     <aside class="sidebar">
       <p class="side-label">Ruang mahasiswa</p>
       <nav>
-        <a class="nav-item" href="../index.php">Dasboard</a>
+        <a class="nav-item" href="../index.php">Dashboard</a>
         <a class="nav-item" href="../tugas/daftartugas.php">Daftar Tugas</a>
         <a class="nav-item" href="../mata_kuliah/matakuliah.php">Mata kuliah</a>
         <a class="nav-item" href="../jadwal_belajar/jadwalbelajar.php">Jadwal Belajar</a>
-        <a class="nav-item active" href="rekaptugas.php" aria-current="page">Rekap</a>
+        <a class="nav-item active" href="/rekap/rekaptugas.php" aria-current="page">Rekap</a>
       </nav>
       <div class="side-info">
-        <p>Semester ganjil 2026/2027</p>
-        <p>Rabu, 21 Oktober 2026</p>
+        <p><?= e(semester_akademik()) ?></p>
+        <p><?= e(tanggal_id()) ?></p>
       </div>
     </aside>
 
     <main class="content">
       <h2 class="page-title first">Rekap tugas</h2>
-      <p class="page-desc" id="ringkasan">Ringkasan seluruh 8 tugas pada 3 mata kuliah · Semester ganjil 2026/2027.</p>
+      <p class="page-desc" id="ringkasan" data-semester="<?= e(semester_akademik()) ?>"></p>
 
       <!-- Kartu ringkasan -->
       <div class="stats" id="stats"></div>
@@ -89,8 +89,8 @@ require_once __DIR__ . '/../config/helper.php';
       </p>
 
       <footer class="foot">
-        <span>FR-07 · Keadaan statis, bukan interaksi fungsional</span>
-        <span>Data contoh · 21 Okt 2026</span>
+        <span>FR-07</span>
+        <span>Data per <?= e(tanggal_id()) ?></span>
       </footer>
     </main>
   </div>

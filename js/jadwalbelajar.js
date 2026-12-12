@@ -3,20 +3,38 @@
 
   var HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
   var BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
-  var KODE_MATKUL = { "Basis Data": "IF202" };
-  var HARI_INI = "2026-10-21";
+  var HARI_INI = todayISO();
 
-  var data = [
-    { id: 1, tanggal: "2026-10-21", mulai: "19:00", selesai: "20:30", topik: "Review ERD dan relasi tabel", matkul: "Basis Data" },
-    { id: 2, tanggal: "2026-10-22", mulai: "16:00", selesai: "17:30", topik: "Implementasi sorting", matkul: "Algoritma" },
-    { id: 3, tanggal: "2026-10-23", mulai: "19:00", selesai: "20:00", topik: "Review uji hipotesis", matkul: "Statistika" },
-    { id: 4, tanggal: "2026-10-24", mulai: "10:00", selesai: "11:30", topik: "Latihan query SQL", matkul: "Basis Data" }
-  ];
-  var nextId = 5;
-  var selectedId = 1;
+  // Diisi dari database (api/jadwal.php, api/matkul.php)
+  var data = [];
+  var matkulList = []; // [{ id, name }]
+  var selectedId = null;
   var editingId = null;
 
   function $(id) { return document.getElementById(id); }
+
+  function loadData() {
+    return Promise.all([api("jadwal.php"), api("matkul.php")]).then(function (res) {
+      data = res[0].map(function (j) {
+        return {
+          id: j.id_jadwal, tanggal: j.tanggal, mulai: j.jam_mulai, selesai: j.jam_selesai,
+          topik: j.topik, matkul: j.nama_mk, code: j.kode_mk, idMk: j.id_mk
+        };
+      });
+      matkulList = res[1].map(function (m) { return { id: m.id_mk, name: m.nama_mk }; });
+    });
+  }
+
+  function fillSelect(sel, items, placeholder, selected) {
+    sel.textContent = "";
+    sel.appendChild(new Option(placeholder, ""));
+    items.forEach(function (it) { sel.appendChild(new Option(it.text, it.value)); });
+    sel.value = selected == null ? "" : String(selected);
+  }
+
+  function fillMatkul(selected) {
+    fillSelect($("f-matkul"), matkulList.map(function (m) { return { value: m.id, text: m.name }; }), "Pilih mata kuliah", selected);
+  }
 
   /* ---------- Tanggal & waktu ---------- */
   function parse(iso) { var p = iso.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
@@ -121,10 +139,9 @@
       d.appendChild(el("dd", nilai));
       dl.appendChild(d);
     }
-    var kode = KODE_MATKUL[s.matkul] ? " (" + KODE_MATKUL[s.matkul] + ")" : "";
     item("Hari / tanggal", tglPanjang(s.tanggal));
     item("Waktu mulai–selesai", jam(s.mulai) + "–" + jam(s.selesai) + " (" + durasi(s) + " menit)");
-    item("Mata kuliah", s.matkul + kode);
+    item("Mata kuliah", s.matkul + " (" + s.code + ")");
     box.appendChild(dl);
 
     var act = el("div", "", "actions");
@@ -142,9 +159,13 @@
   function hapus(id) {
     var s = data.find(function (x) { return x.id === id; });
     if (!s || !confirm("Hapus jadwal \"" + s.topik + "\"?")) return;
-    data = data.filter(function (x) { return x.id !== id; });
-    if (selectedId === id) selectedId = null;
-    render();
+    api("jadwal.php", { method: "DELETE", id: id })
+      .then(loadData)
+      .then(function () {
+        if (selectedId === id) selectedId = null;
+        render();
+      })
+      .catch(function (err) { alert(err.message); });
   }
 
   /* ---------- Navigasi minggu ---------- */
@@ -167,13 +188,15 @@
     setError("f-matkul", "f-matkul-err", "");
     setError("f-tanggal", "f-tanggal-err", "");
     setError("f-selesai", "f-waktu-err", "");
+    $("f-server-err").hidden = true;
   }
 
   function bukaTambah() {
+    if (!matkulList.length) { alert("Tambahkan mata kuliah terlebih dahulu di menu Mata kuliah."); return; }
     editingId = null;
     $("dialog-judul").textContent = "Tambah jadwal";
     $("f-topik").value = "";
-    $("f-matkul").value = "";
+    fillMatkul(null);
     $("f-tanggal").value = toIso(weekStart <= parse(HARI_INI) && parse(HARI_INI) <= addDays(weekStart, 6) ? parse(HARI_INI) : weekStart);
     $("f-mulai").value = "19:00";
     $("f-selesai").value = "20:00";
@@ -188,7 +211,7 @@
     editingId = id;
     $("dialog-judul").textContent = "Edit jadwal";
     $("f-topik").value = s.topik;
-    $("f-matkul").value = s.matkul;
+    fillMatkul(s.idMk);
     $("f-tanggal").value = s.tanggal;
     $("f-mulai").value = s.mulai;
     $("f-selesai").value = s.selesai;
@@ -201,7 +224,7 @@
   $("btn-batal").addEventListener("click", function () { dialog.close(); });
 
   $("form").addEventListener("submit", function (e) {
-    
+    e.preventDefault();
     resetError();
     var ok = true;
 
@@ -219,20 +242,35 @@
 
     if (!ok) return;
 
-    if (editingId === null) {
-      data.push({ id: nextId, tanggal: tanggal, mulai: mulai, selesai: selesai, topik: topik, matkul: matkul });
-      selectedId = nextId++;
-    } else {
-      var s = data.find(function (x) { return x.id === editingId; });
-      s.tanggal = tanggal; s.mulai = mulai; s.selesai = selesai; s.topik = topik; s.matkul = matkul;
-      selectedId = editingId;
-    }
+    var body = {
+      id_mk: Number(matkul), topik: topik,
+      tanggal: tanggal, jam_mulai: mulai, jam_selesai: selesai
+    };
+    var req = editingId === null
+      ? api("jadwal.php", { method: "POST", body: body })
+      : api("jadwal.php", { method: "PUT", id: editingId, body: body });
 
-    // Pindah ke minggu yang memuat sesi tersebut agar langsung terlihat
-    weekStart = mondayOf(parse(tanggal));
-    dialog.close();
-    render();
+    req
+      .then(function (saved) {
+        selectedId = saved.id_jadwal;
+        // Pindah ke minggu yang memuat sesi tersebut agar langsung terlihat
+        weekStart = mondayOf(parse(tanggal));
+        dialog.close();
+        return loadData();
+      })
+      .then(render)
+      .catch(function (err) {
+        $("f-server-err").textContent = err.message;
+        $("f-server-err").hidden = false;
+      });
   });
 
-  render();
+  loadData()
+    .then(function () {
+      // Pilih sesi pertama minggu ini (bila ada) agar panel detail terisi
+      var list = sesiMinggu();
+      if (list.length) selectedId = list[0].id;
+      render();
+    })
+    .catch(function (err) { alert(err.message); });
 })();

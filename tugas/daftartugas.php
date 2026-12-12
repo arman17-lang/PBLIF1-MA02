@@ -13,7 +13,7 @@ require_once __DIR__ . '/../config/helper.php';
   <header class="topbar">
     <div>
       <h1 class="app-title">Aplikasi daftar tugas dan belajar mahasiswa</h1>
-      <p class="app-sub">Wireframe desktop / fidelitas rendah</p>
+      <p class="app-sub">Ruang mahasiswa</p>
     </div>
     <div class="user">
       <strong>Peter Parker</strong>
@@ -25,14 +25,14 @@ require_once __DIR__ . '/../config/helper.php';
     <aside class="sidebar">
       <p class="side-label">Ruang mahasiswa</p>
       <nav>
-        <a class="nav-item" href="../index.php">Dasboard</a>
+        <a class="nav-item" href="../index.php">Dashboard</a>
         <a class="nav-item active" href="daftartugas.php" aria-current="page">Daftar Tugas</a>
         <a class="nav-item" href="../mata_kuliah/matakuliah.php">Mata kuliah</a>
         <a class="nav-item" href="../jadwal_belajar/jadwalbelajar.php">Jadwal Belajar</a>
         <a class="nav-item" href="../rekap/rekaptugas.php">Rekap</a>
       </nav>
       <div class="side-foot">
-        <p>Semester ganjil 2026/2027</p>
+        <p><?= e(semester_akademik()) ?></p>
         <p id="today"></p>
       </div>
     </aside>
@@ -110,7 +110,7 @@ require_once __DIR__ . '/../config/helper.php';
       </section>
 
       <footer class="foot">
-        <span>FR-02 · FR-04 · FR-05 · Data contoh disimpan di browser selama halaman terbuka</span>
+        <span>FR-02 · FR-04 · FR-05</span>
         <span id="foot-date"></span>
       </footer>
     </main>
@@ -126,16 +126,21 @@ require_once __DIR__ . '/../config/helper.php';
         <select id="f-mk"></select>
       </label>
       <div class="row">
+        <label>Tanggal diberikan
+          <input id="f-diberikan" type="date" required>
+        </label>
         <label>Deadline
           <input id="f-deadline" type="date" required>
         </label>
+      </div>
+      <div class="row">
         <label>Prioritas
           <select id="f-prioritas"></select>
         </label>
+        <label>Status
+          <select id="f-status"></select>
+        </label>
       </div>
-      <label>Status
-        <select id="f-status"></select>
-      </label>
       <label>Catatan (opsional)
         <textarea id="f-catatan" rows="3"></textarea>
       </label>
@@ -158,8 +163,7 @@ require_once __DIR__ . '/../config/helper.php';
     </div>
   </dialog>
 
-  <script src="../js/daftartugas.js"></script>
   <script src="../js/api.js"></script>
-
+  <script src="../js/daftartugas.js"></script>
 </body>
 </html>
