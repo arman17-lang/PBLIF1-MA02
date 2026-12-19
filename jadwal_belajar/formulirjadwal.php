@@ -1,106 +1,137 @@
 <?php
-require_once __DIR__ . '/../config/helper.php';
+include '../koneksi.php';
+
+// formulirjadwal.php -> tambah, formulirjadwal.php?id=1 -> edit
+$data = [
+  'id_jadwal' => '',
+  'id_mk' => '',
+  'topik' => '',
+  'tanggal' => isset($_GET['tanggal']) ? $_GET['tanggal'] : date('Y-m-d'),
+  'jam_mulai' => '19:00',
+  'jam_selesai' => '20:00',
+];
+$edit = false;
+if (isset($_GET['id'])) {
+  $id = $_GET['id'];
+  $query = mysqli_query($koneksi, "SELECT id_jadwal, id_mk, topik, tanggal,
+        TIME_FORMAT(jam_mulai, '%H:%i') AS jam_mulai,
+        TIME_FORMAT(jam_selesai, '%H:%i') AS jam_selesai
+        FROM jadwal_belajar WHERE id_jadwal = '$id'");
+  $data = mysqli_fetch_assoc($query);
+  if (!$data) {
+    echo "<script>alert('Jadwal tidak ditemukan!'); window.location='jadwalbelajar.php';</script>";
+    exit;
+  }
+  $edit = true;
+}
+
+// Pilihan mata kuliah
+$query_matkul = mysqli_query($koneksi, "SELECT id_mk, nama_mk FROM mata_kuliah ORDER BY nama_mk");
 ?>
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Formulir jadwal belajar</title>
+  <title><?= $edit ? 'Edit' : 'Tambah' ?> jadwal belajar · Aplikasi daftar tugas dan belajar mahasiswa</title>
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/formulirjadwal.css">
+
 </head>
+
 <body>
   <header class="topbar">
     <div>
       <h1 class="app-title">Aplikasi daftar tugas dan belajar mahasiswa</h1>
-      <p class="muted small">Wireframe desktop / fidelitas rendah</p>
+      <p class="app-sub">Ruang mahasiswa</p>
     </div>
     <div class="user">
       <strong>Peter Parker</strong>
-      <span class="muted small">Informatika · Semester 3</span>
+      <span>Informatika · Semester 3</span>
     </div>
   </header>
 
   <div class="layout">
     <aside class="sidebar">
-      <p class="muted small side-label">Ruang mahasiswa</p>
+      <p class="side-label">Ruang mahasiswa</p>
       <nav>
         <a href="../index.php">Dashboard</a>
-        <a href="../tugas/DaftarTugasDanPencarian2.php">Daftar tugas</a>
-        <a href="../mata_kuliah/MataKuliah1.php">Mata kuliah</a>
-        <a href="JadwalBelajar8.php" class="active" aria-current="page">Jadwal belajar</a>
-        <a href="../rekap/RekapTugas10.php">Rekap</a>
+        <a href="../tugas/daftartugas.php">Daftar Tugas</a>
+        <a href="../mata_kuliah/matakuliah.php">Mata kuliah</a>
+        <a href="jadwalbelajar.php" class="active" aria-current="page">Jadwal Belajar</a>
+        <a href="../rekap/rekaptugas.php">Rekap</a>
       </nav>
-      <div class="side-foot muted small">
+      <div class="side-info">
         <p>Semester ganjil 2026/2027</p>
-        <p id="today-label"></p>
+        <p><?= date('j F Y') ?></p>
       </div>
     </aside>
 
-    <main class="content wide">
-      <p class="breadcrumb muted small">Jadwal belajar / Formulir jadwal</p>
-      <h2 class="page-title">Formulir jadwal belajar</h2>
-      <p class="muted">Dua keadaan dari formulir yang sama. * menandai isian wajib.</p>
+    <main class="content">
+      <p class="breadcrumb">Jadwal belajar / <?= $edit ? 'Edit' : 'Tambah' ?> jadwal</p>
+      <h2 class="page-title"><?= $edit ? 'Edit' : 'Tambah' ?> jadwal belajar</h2>
+      <p class="page-desc">* menandai isian wajib.</p>
 
-      <div class="forms" id="forms"></div>
+      <div class="forms single">
+        <section class="card">
+          <h3><?= $edit ? 'Edit jadwal belajar' : 'Tambah jadwal belajar' ?></h3>
+          <p class="state-note"><?= $edit ? 'Data saat ini · ' . $data['topik'] : 'Sesi belajar baru' ?></p>
 
-      <p class="hint muted small">
-        Validasi: semua isian wajib diisi. Waktu selesai harus setelah waktu mulai. Contoh pesan: ‘Waktu selesai harus setelah 19.00.’ Batal kembali ke jadwal belajar tanpa menyimpan.
-      </p>
+          <form method="POST" action="<?= $edit ? 'ubahjadwal.php' : 'tambahjadwal.php' ?>">
+            <?php if ($edit) { ?>
+              <input type="hidden" name="id_jadwal" value="<?= $data['id_jadwal'] ?>">
+            <?php } ?>
 
-      <footer class="foot muted small">
-        <span>FR-03 · Keadaan statis, bukan interaksi fungsional</span>
-        <span>Data contoh · 21 Okt 2026</span>
+            <div class="field">
+              <label for="topik">Topik belajar *</label>
+              <input type="text" id="topik" name="topik" value="<?= $data['topik'] ?>"
+                placeholder="Contoh: Latihan query SQL" maxlength="150" required>
+            </div>
+
+            <div class="field">
+              <label for="id_mk">Mata kuliah *</label>
+              <select id="id_mk" name="id_mk" required>
+                <option value="">Pilih mata kuliah</option>
+                <?php while ($matkul = mysqli_fetch_assoc($query_matkul)) { ?>
+                  <option value="<?= $matkul['id_mk'] ?>" <?= $matkul['id_mk'] == $data['id_mk'] ? 'selected' : '' ?>>
+
+                    <?= $matkul['nama_mk'] ?>
+                  </option>
+                <?php } ?>
+              </select>
+              <p class="hint">Jadwal akan tampil di halaman detail tugas mata kuliah ini.</p>
+            </div>
+
+            <div class="field">
+              <label for="tanggal">Tanggal *</label>
+              <input type="date" id="tanggal" name="tanggal" value="<?= $data['tanggal'] ?>" required>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="jam_mulai">Mulai *</label>
+                <input type="time" id="jam_mulai" name="jam_mulai" value="<?= $data['jam_mulai'] ?>" required>
+              </div>
+              <div class="field">
+                <label for="jam_selesai">Selesai *</label>
+                <input type="time" id="jam_selesai" name="jam_selesai" value="<?= $data['jam_selesai'] ?>" required>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button type="submit" class="btn btn-primary"><?= $edit ? 'Simpan perubahan' : 'Simpan jadwal' ?></button>
+              <a href="jadwalbelajar.php" class="btn btn-secondary">Batal</a>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <footer class="foot">
+        <span>FR-03</span>
       </footer>
     </main>
   </div>
-
-  <!-- Satu template dipakai untuk dua keadaan (tambah & edit) -->
-  <template id="tpl-form">
-    <form class="card jform" novalidate>
-      <h3 class="f-title"></h3>
-      <p class="muted small f-sub"></p>
-
-      <label>Tanggal *
-        <input type="date" name="date" required>
-        <span class="help muted small f-day"></span>
-        <span class="err" data-err="date" hidden></span>
-      </label>
-
-      <div class="row">
-        <label>Waktu mulai *
-          <select name="start" required></select>
-          <span class="err" data-err="start" hidden></span>
-        </label>
-        <label>Waktu selesai *
-          <select name="end" required></select>
-          <span class="err" data-err="end" hidden></span>
-        </label>
-      </div>
-
-      <label>Topik belajar *
-        <input type="text" name="topic" placeholder="Masukkan topik belajar" required maxlength="80">
-        <span class="err" data-err="topic" hidden></span>
-      </label>
-
-      <label>Mata kuliah *
-        <select name="course" required></select>
-        <span class="help muted small">Pilihan: Algoritma · Basis Data · Statistika</span>
-        <span class="err" data-err="course" hidden></span>
-      </label>
-
-      <div class="actions">
-        <button type="submit" class="btn primary f-submit"></button>
-        <button type="button" class="btn f-cancel">Batal</button>
-      </div>
-      <p class="muted small f-duration"></p>
-    </form>
-  </template>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="../js/formulirjadwal.js"></script>
-  <script src="../js/api.js"></script>
-
 </body>
+
 </html>

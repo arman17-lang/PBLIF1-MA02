@@ -112,6 +112,10 @@ body {
   margin: 0 0 10px;
 }
 
+a.btn{
+  text-decoration: none
+}
+
 /* Content */
 .content {
   flex: 1;
@@ -135,7 +139,8 @@ body {
 
 .forms {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* grid-template-columns: 1fr 1fr; */
+  grid-template-columns: auto;
   gap: 20px;
 }
 

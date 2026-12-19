@@ -24,6 +24,7 @@
     font-size: 14px; 
     font-weight: 600; 
     margin-bottom: 14px; 
+    display: block;
 }
 .jform .help { 
     display: block; 

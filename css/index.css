@@ -9,7 +9,7 @@
   --radius: 4px;
 }
 
-* {
+/* * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -27,7 +27,7 @@ body {
   background: var(--white);
   font-size: 14px;
   line-height: 1.5;
-}
+} */
 
 h1,
 h2,
@@ -44,7 +44,7 @@ p {
 }
 
 /* Top bar */
-.topbar {
+/* .topbar {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -70,10 +70,10 @@ p {
 .user strong {
   color: var(--ink);
   font-size: 14px;
-}
+} */
 
 /* Layout */
-.layout {
+/* .layout {
   display: grid;
   grid-template-columns: 185px 1fr;
   min-height: calc(100vh - 68px);
@@ -88,8 +88,8 @@ p {
   font-size: 11px;
   color: var(--muted);
   margin-bottom: 8px;
-}
-.nav-item {
+} */
+/* .nav-item {
   display: block;
   padding: 10px 12px;
   margin-bottom: 4px;
@@ -120,13 +120,13 @@ select:focus-visible {
   border-top: 1px solid var(--line);
   font-size: 12px;
   color: var(--muted);
-}
+} */
 
 /* Content */
-.content {
+/* .content {
   padding: 28px 28px 20px;
-  max-width: 1020px;
-}
+  max-width: 1020px; 
+} */
 
 .page-head {
   display: flex;
@@ -142,7 +142,7 @@ select:focus-visible {
   margin-bottom: 4px;
 }
 
-.btn {
+/* .btn {
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -157,7 +157,7 @@ select:focus-visible {
 }
 .btn-primary:hover {
   background: #3a3a3d;
-}
+}*/
 .btn-outline {
   background: var(--white);
   color: var(--ink);
@@ -365,7 +365,7 @@ dialog select {
   margin-top: 4px;
 }
 
-.toast {
+/* .toast {
   position: fixed;
   right: 20px;
   bottom: 20px;
@@ -374,7 +374,7 @@ dialog select {
   padding: 10px 16px;
   border-radius: var(--radius);
   font-size: 13px;
-}
+} */
 
 /* Responsive */
 @media (max-width: 900px) {

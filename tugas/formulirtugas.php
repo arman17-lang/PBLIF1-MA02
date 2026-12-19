@@ -1,22 +1,51 @@
 <?php
-require_once __DIR__ . '/../config/helper.php';
+include '../koneksi.php';
+
+// formulirtugas.php -> tambah, formulirtugas.php?id=1 -> edit
+$data = [
+  'id_tugas' => '',
+  'id_mk' => '',
+  'judul' => '',
+  'tgl_diberikan' => date('Y-m-d'),
+  'deadline' => '',
+  'prioritas' => 'Sedang',
+  'status' => 'Belum Mulai',
+  'catatan' => '',
+];
+$edit = false;
+if (isset($_GET['id'])) {
+  $id = $_GET['id'];
+  $query = mysqli_query($koneksi, "SELECT * FROM tugas WHERE id_tugas = '$id'");
+  $data = mysqli_fetch_assoc($query);
+  if (!$data) {
+    echo "<script>alert('Tugas tidak ditemukan!'); window.location='daftartugas.php';</script>";
+    exit;
+  }
+  $edit = true;
+}
+
+// Pilihan mata kuliah
+$query_matkul = mysqli_query($koneksi, "SELECT id_mk, nama_mk FROM mata_kuliah ORDER BY nama_mk");
+$batal = $edit ? "detailtugas.php?id=" . $data['id_tugas'] : "daftartugas.php";
 ?>
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Formulir tugas - Aplikasi daftar tugas dan belajar mahasiswa</title>
+  <title><?= $edit ? 'Edit' : 'Tambah' ?> tugas · Aplikasi daftar tugas dan belajar mahasiswa</title>
   <link rel="stylesheet" href="../css/style.css">
 </head>
+
 <body>
   <header class="topbar">
     <div>
       <h1 class="app-title">Aplikasi daftar tugas dan belajar mahasiswa</h1>
-      <p class="app-sub">Wireframe desktop / fidelitas rendah</p>
+      <p class="app-sub">Ruang mahasiswa</p>
     </div>
     <div class="user">
-      <strong>Nadia Putri</strong>
+      <strong>Peter Parker</strong>
       <span>Informatika · Semester 3</span>
     </div>
   </header>
@@ -26,177 +55,99 @@ require_once __DIR__ . '/../config/helper.php';
       <p class="side-label">Ruang mahasiswa</p>
       <nav>
         <a href="../index.php">Dashboard</a>
-        <a href="DaftarTugasDanPencarian2.php" class="active" aria-current="page">Daftar tugas</a>
-        <a href="../mata_kuliah/MataKuliah1.php">Mata kuliah</a>
-        <a href="../jadwal_belajar/JadwalBelajar8.php">Jadwal belajar</a>
-        <a href="../rekap/RekapTugas10.php">Rekap</a>
+        <a href="daftartugas.php" class="active" aria-current="page">Daftar Tugas</a>
+        <a href="../mata_kuliah/matakuliah.php">Mata kuliah</a>
+        <a href="../jadwal_belajar/jadwalbelajar.php">Jadwal Belajar</a>
+        <a href="../rekap/rekaptugas.php">Rekap</a>
       </nav>
       <div class="side-info">
         <p>Semester ganjil 2026/2027</p>
-        <p id="tanggal-hari-ini">Rabu, 21 Oktober 2026</p>
+        <p><?= date('j F Y') ?></p>
       </div>
     </aside>
 
     <main class="content">
-      <p class="breadcrumb">Daftar tugas / Formulir tugas</p>
-      <h2 class="page-title">Formulir tugas</h2>
-      <p class="page-desc">Dua keadaan dari formulir yang sama. * menandai isian wajib.</p>
+      <p class="breadcrumb">Daftar tugas / <?= $edit ? 'Edit' : 'Tambah' ?> tugas</p>
+      <h2 class="page-title"><?= $edit ? 'Edit' : 'Tambah' ?> tugas</h2>
+      <p class="page-desc">* menandai isian wajib.</p>
 
-      <div class="forms">
-        <!-- FORM TAMBAH TUGAS -->
+      <div class="forms single">
         <section class="card">
-          <h3>Tambah tugas</h3>
-          <p class="state-note">Tugas baru · Isian awal kosong</p>
+          <h3><?= $edit ? 'Edit tugas' : 'Tambah tugas' ?></h3>
+          <p class="state-note"><?= $edit ? 'Data saat ini · ' . $data['judul'] : 'Tugas baru · Isian awal kosong' ?>
+          </p>
 
-          <form id="form-tambah" class="task-form" novalidate>
-            <div class="field">
-              <label for="t-judul">Judul tugas *</label>
-              <input type="text" id="t-judul" name="judul" placeholder="Masukkan judul tugas">
-              <p class="error" id="t-judul-err" hidden></p>
-            </div>
-
-            <div class="field">
-              <label for="t-matkul">Mata kuliah *</label>
-              <select id="t-matkul" name="matkul">
-                <option value="" selected>Pilih mata kuliah</option>
-                <option>Algoritma</option>
-                <option>Basis Data</option>
-                <option>Statistika</option>
-              </select>
-              <p class="hint">Pilihan: Algoritma · Basis Data · Statistika</p>
-              <p class="error" id="t-matkul-err" hidden></p>
-            </div>
-
-            <div class="row">
-              <div class="field">
-                <label for="t-diberikan">Tanggal diberikan *</label>
-                <input type="date" id="t-diberikan" name="diberikan" value="2026-10-21">
-              </div>
-              <div class="field">
-                <label for="t-deadline">Deadline *</label>
-                <input type="date" id="t-deadline" name="deadline">
-              </div>
-            </div>
-            <p class="error" id="t-deadline-err" hidden></p>
+          <form method="POST" action="<?= $edit ? 'ubahtugas.php' : 'tambahtugas.php' ?>">
+            <?php if ($edit) { ?>
+              <input type="hidden" name="id_tugas" value="<?= $data['id_tugas'] ?>">
+            <?php } ?>
 
             <div class="field">
-              <label for="t-prioritas">Prioritas *</label>
-              <select id="t-prioritas" name="prioritas">
-                <option>Rendah</option>
-                <option selected>Sedang</option>
-                <option>Tinggi</option>
-              </select>
-              <p class="hint">Pilihan: Rendah · Sedang · Tinggi</p>
+              <label for="judul">Judul tugas *</label>
+              <input type="text" id="judul" name="judul" value="<?= $data['judul'] ?>"
+                placeholder="Masukkan judul tugas" maxlength="150" required>
             </div>
 
             <div class="field">
-              <label for="t-status">Status *</label>
-              <select id="t-status" name="status">
-                <option selected>Belum Mulai</option>
-                <option>Dikerjakan</option>
-                <option>Selesai</option>
-              </select>
-              <p class="hint">Pilihan: Belum Mulai · Dikerjakan · Selesai</p>
-            </div>
-
-            <div class="field">
-              <label for="t-catatan">Catatan</label>
-              <textarea id="t-catatan" name="catatan" rows="3" placeholder="Masukkan catatan tugas (opsional)"></textarea>
-            </div>
-
-            <div class="actions">
-              <button type="submit" class="btn btn-primary">Simpan tugas</button>
-              <button type="button" class="btn btn-secondary" data-batal>Batal</button>
-            </div>
-          </form>
-        </section>
-
-        <!-- FORM EDIT TUGAS -->
-        <section class="card">
-          <h3>Edit tugas</h3>
-          <p class="state-note">Data saat ini · Perancangan ERD</p>
-
-          <form id="form-edit" class="task-form" novalidate>
-            <div class="field">
-              <label for="e-judul">Judul tugas *</label>
-              <input type="text" id="e-judul" name="judul" value="Perancangan ERD">
-              <p class="error" id="e-judul-err" hidden></p>
-            </div>
-
-            <div class="field">
-              <label for="e-matkul">Mata kuliah *</label>
-              <select id="e-matkul" name="matkul">
+              <label for="id_mk">Mata kuliah *</label>
+              <select id="id_mk" name="id_mk" required>
                 <option value="">Pilih mata kuliah</option>
-                <option>Algoritma</option>
-                <option selected>Basis Data</option>
-                <option>Statistika</option>
+                <?php while ($matkul = mysqli_fetch_assoc($query_matkul)) { ?>
+                  <option value="<?= $matkul['id_mk'] ?>" <?= $matkul['id_mk'] == $data['id_mk'] ? 'selected' : '' ?>>
+                    <?= $matkul['nama_mk'] ?></option>
+                <?php } ?>
               </select>
-              <p class="hint">Pilihan: Algoritma · Basis Data · Statistika</p>
-              <p class="error" id="e-matkul-err" hidden></p>
             </div>
 
             <div class="row">
               <div class="field">
-                <label for="e-diberikan">Tanggal diberikan *</label>
-                <input type="date" id="e-diberikan" name="diberikan" value="2026-10-15">
+                <label for="tgl_diberikan">Tanggal diberikan *</label>
+                <input type="date" id="tgl_diberikan" name="tgl_diberikan" value="<?= $data['tgl_diberikan'] ?>"
+                  required>
               </div>
               <div class="field">
-                <label for="e-deadline">Deadline *</label>
-                <input type="date" id="e-deadline" name="deadline" value="2026-10-22">
+                <label for="deadline">Deadline *</label>
+                <input type="date" id="deadline" name="deadline" value="<?= $data['deadline'] ?>" required>
               </div>
             </div>
-            <p class="error" id="e-deadline-err" hidden></p>
 
             <div class="field">
-              <label for="e-prioritas">Prioritas *</label>
-              <select id="e-prioritas" name="prioritas">
-                <option>Rendah</option>
-                <option>Sedang</option>
-                <option selected>Tinggi</option>
+              <label for="prioritas">Prioritas *</label>
+              <select id="prioritas" name="prioritas">
+                <?php foreach (['Rendah', 'Sedang', 'Tinggi'] as $prioritas) { ?>
+                  <option <?= $prioritas == $data['prioritas'] ? 'selected' : '' ?>><?= $prioritas ?></option>
+                <?php } ?>
               </select>
-              <p class="hint">Pilihan: Rendah · Sedang · Tinggi</p>
             </div>
 
             <div class="field">
-              <label for="e-status">Status *</label>
-              <select id="e-status" name="status">
-                <option>Belum Mulai</option>
-                <option selected>Dikerjakan</option>
-                <option>Selesai</option>
+              <label for="status">Status *</label>
+              <select id="status" name="status">
+                <?php foreach (['Belum Mulai', 'Dikerjakan', 'Selesai'] as $status) { ?>
+                  <option <?= $status == $data['status'] ? 'selected' : '' ?>><?= $status ?></option>
+                <?php } ?>
               </select>
-              <p class="hint">Pilihan: Belum Mulai · Dikerjakan · Selesai</p>
             </div>
 
             <div class="field">
-              <label for="e-catatan">Catatan</label>
-              <textarea id="e-catatan" name="catatan" rows="3" placeholder="Masukkan catatan tugas (opsional)">Buat ERD sistem perpustakaan. Minimal 5 entitas, relasi, dan kardinalitas. Kumpulkan dalam PDF.</textarea>
+              <label for="catatan">Catatan</label>
+              <textarea id="catatan" name="catatan" rows="3"
+                placeholder="Masukkan catatan tugas (opsional)"><?= $data['catatan'] ?></textarea>
             </div>
 
             <div class="actions">
-              <button type="submit" class="btn btn-primary">Simpan perubahan</button>
-              <button type="button" class="btn btn-secondary" data-batal>Batal</button>
+              <button type="submit" class="btn btn-primary"><?= $edit ? 'Simpan perubahan' : 'Simpan tugas' ?></button>
+              <a href="<?= $batal ?>" class="btn btn-secondary">Batal</a>
             </div>
           </form>
         </section>
       </div>
 
-      <div id="pesan" class="toast" role="status" aria-live="polite" hidden></div>
-
-      <p class="validation-note">
-        Validasi: judul dan mata kuliah wajib diisi. Deadline tidak boleh sebelum tanggal diberikan.
-        Pesan di bawah isian: 'Deadline harus sama atau setelah tanggal diberikan.'
-        Batal kembali ke Daftar tugas tanpa menyimpan.
-      </p>
-
       <footer class="foot">
-        <span>FR-02 · Keadaan statis, bukan interaksi fungsional</span>
-        <span>Data contoh · 21 Okt 2026</span>
+        <span>FR-02</span>
       </footer>
     </main>
   </div>
-
-  <script src="../js/formulirtugas.js"></script>
-  <script src="../js/api.js"></script>
-
 </body>
+
 </html>
