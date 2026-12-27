@@ -55,7 +55,7 @@ if ($selesai) {
   <header class="topbar">
     <div>
       <h1 class="app-title">Aplikasi daftar tugas dan belajar mahasiswa</h1>
-      <p class="muted small">Ruang mahasiswa</p>
+      <p class="app-sub">Ruang mahasiswa</p>
     </div>
     <div class="user">
       <strong>Peter Parker</strong>
@@ -73,7 +73,7 @@ if ($selesai) {
         <a class="nav-item" href="../jadwal_belajar/jadwalbelajar.php">Jadwal Belajar</a>
         <a class="nav-item" href="../rekap/rekaptugas.php">Rekap</a>
       </nav>
-      <div class="side-foot muted small">
+      <div class="side-info">
         <p>Semester ganjil 2026/2027</p>
         <p><?= date('j F Y') ?></p>
       </div>
@@ -114,7 +114,7 @@ if ($selesai) {
             <p><?= $data['catatan'] ? nl2br($data['catatan']) : '–' ?></p>
           </div>
           <div class="actions">
-            <a class="btn primary" href="formulirtugas.php?id=<?= $data['id_tugas'] ?>">Edit tugas</a>
+            <a class="btn btn-primary" href="formulirtugas.php?id=<?= $data['id_tugas'] ?>">Edit tugas</a>
             <?php if ($data['status'] != 'Selesai') { ?>
               <a class="btn btn-selesai" href="selesaitugas.php?id=<?= $data['id_tugas'] ?>">✓ Tandai selesai</a>
             <?php } ?>

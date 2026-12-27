@@ -54,7 +54,7 @@
   text-align: left;
   font-size: 12px;
   font-weight: 600;
-  background: #e4e4e4;
+  background: var(--head);
   padding: 14px 15px;
 }
 .schedule td {
@@ -69,10 +69,10 @@
   cursor: pointer;
 }
 .schedule tbody tr:hover {
-  background: #fafafa;
+  background: var(--soft);
 }
 .schedule tbody tr.selected {
-  background: #f1f1f1;
+  background: var(--soft);
   box-shadow: inset 3px 0 0 var(--ink);
 }
 .schedule td.kosong {

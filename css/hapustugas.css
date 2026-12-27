@@ -12,7 +12,7 @@
 }
 
 .panel {
-  background: #f1f1f1;
+  background: var(--head);
   border: 1px solid var(--line);
   padding: 16px 16px 14px;
 }
@@ -59,7 +59,7 @@
   cursor: pointer;
 }
 .btn-close:hover {
-  background: #f0f0f0;
+  background: var(--soft);
 }
 .btn-close:focus-visible {
   outline: 2px solid var(--focus);

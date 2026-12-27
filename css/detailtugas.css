@@ -1,13 +1,4 @@
-:root {
-    --ink: #202020;
-    --muted: #6b6b6b;
-    --line: #bdbdbd;
-    --soft: #f2f2f2;
-    --soft-2: #e4e4e4;
-    --white: #fff;
-    --danger: #b3261e;
-    --warn: #8a5a00;
-}
+
 
 * {
     box-sizing: border-box;

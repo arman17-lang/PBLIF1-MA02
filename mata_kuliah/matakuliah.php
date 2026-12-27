@@ -145,11 +145,11 @@ if ($dipilih) {
 
           <div class="actions">
             <a class="btn btn-primary" href="formulirmatkul.php?id=<?= $dipilih['id_mk'] ?>">Edit mata kuliah</a>
-            <a class="btn btn-hapus" href="hapusmatkul.php?id=<?= $dipilih['id_mk'] ?>">Hapus mata kuliah</a>
+            <a class="btn btn-secondary btn-hapus" href="hapusmatkul.php?id=<?= $dipilih['id_mk'] ?>">Hapus mata kuliah</a>
             <?php if ($tampil_tugas) { ?>
-              <a class="btn" href="matakuliah.php?id=<?= $dipilih['id_mk'] ?>">Sembunyikan tugas</a>
+              <a class="btn btn-secondary" href="matakuliah.php?id=<?= $dipilih['id_mk'] ?>">Sembunyikan tugas</a>
             <?php } else { ?>
-              <a class="btn" href="matakuliah.php?id=<?= $dipilih['id_mk'] ?>&tugas=1">Lihat tugas terkait →</a>
+              <a class="btn btn-secondary" href="matakuliah.php?id=<?= $dipilih['id_mk'] ?>&tugas=1">Lihat tugas terkait →</a>
             <?php } ?>
           </div>
         <?php } ?>

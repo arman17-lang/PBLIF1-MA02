@@ -169,7 +169,7 @@ function link_filter($ubah)
           </label>
           <div class="filter-actions">
             <button type="submit" class="btn btn-primary">Cari</button>
-            <a href="daftartugas.php" class="btn">Reset</a>
+            <a href="daftartugas.php" class="btn btn-secondary">Reset</a>
           </div>
         </div>
         <?php if ($filter_deadline == 'exact') { ?>

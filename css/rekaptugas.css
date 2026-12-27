@@ -55,7 +55,7 @@
   text-align: left;
   font-size: 12px;
   font-weight: 600;
-  background: #e4e4e4;
+  background: var(--head);
   padding: 13px 15px;
 }
 .schedule td,
@@ -70,7 +70,7 @@
   font-weight: 600;
 }
 .schedule tfoot th {
-  background: #f1f1f1;
+  background: var(--head);
   border-top: 1px solid var(--ink);
   font-size: 13px;
 }
@@ -106,7 +106,7 @@
 }
 .bar-track {
   height: 18px;
-  background: #ececec;
+  background: var(--soft-2);
   border: 1px solid var(--line-soft);
 }
 .bar-fill {
@@ -138,7 +138,7 @@
 }
 .progress {
   height: 20px;
-  background: #ececec;
+  background: var(--soft-2);
   border: 1px solid var(--line);
 }
 .progress-fill {
