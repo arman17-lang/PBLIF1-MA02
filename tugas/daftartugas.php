@@ -15,7 +15,7 @@ $daftar_status = ['Belum Mulai', 'Dikerjakan', 'Selesai'];
 // Susun WHERE sesuai filter yang diisi
 $where = "WHERE 1=1";
 if ($cari != '') {
-  $where .= " AND t.judul LIKE '%$cari%'";
+  $where .= " AND t.judul LIKE '%" . mysqli_real_escape_string($koneksi, $cari) . "%'";
 }
 if ($matkul != '') {
   $where .= " AND m.nama_mk = '$matkul'";
